@@ -1,0 +1,162 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Video Call Platform API",
+    "description": "APIs for integrating video calls into your application. Similar to LiveKit - create rooms, get tokens, manage participants, recordings, and breakout rooms.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support"
+    }
+  },
+  "servers": [
+    { "url": "https://api.yourdomain.com", "description": "Set to your deployed API URL" }
+  ],
+  "security": [
+    { "ApiKeyAuth": [] }
+  ],
+  "paths": {
+    "/api/v1/tokens/guest": {
+      "post": {
+        "summary": "Create guest token",
+        "description": "Get a join token for a participant. Call from your backend when a user wants to join a room.",
+        "tags": ["Tokens"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["roomName", "participantName"],
+                "properties": {
+                  "roomName": { "type": "string", "example": "my-meeting" },
+                  "participantName": { "type": "string", "example": "John Doe" },
+                  "metadata": { "type": "object", "description": "Optional metadata attached to participant" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "token": { "type": "string" },
+                        "url": { "type": "string" },
+                        "roomName": { "type": "string" },
+                        "identity": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Validation error" },
+          "401": { "description": "Missing API key" },
+          "403": { "description": "Invalid API key" }
+        }
+      }
+    },
+    "/api/v1/rooms": {
+      "post": {
+        "summary": "Create room",
+        "tags": ["Rooms"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "maxParticipants": { "type": "integer", "default": 50 },
+                  "emptyTimeout": { "type": "integer", "default": 600 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Room created" },
+          "400": { "description": "Validation error" }
+        }
+      }
+    },
+    "/api/v1/rooms/{roomName}/participants": {
+      "get": {
+        "summary": "List participants",
+        "tags": ["Rooms"],
+        "parameters": [{ "name": "roomName", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "List of participants" } }
+      }
+    },
+    "/api/v1/rooms/{roomName}/recording/start": {
+      "post": {
+        "summary": "Start recording",
+        "tags": ["Recording"],
+        "parameters": [{ "name": "roomName", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "201": { "description": "Recording started" }, "503": { "description": "Recording not configured" } }
+      }
+    },
+    "/api/v1/recording/stop": {
+      "post": {
+        "summary": "Stop recording",
+        "tags": ["Recording"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["egressId"],
+                "properties": { "egressId": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Recording stopped" } }
+      }
+    },
+    "/api/v1/rooms/{roomName}/breakout": {
+      "post": {
+        "summary": "Create breakout rooms",
+        "tags": ["Breakout"],
+        "parameters": [{ "name": "roomName", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "count": { "type": "integer", "default": 2 } }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Breakout rooms created" } }
+      },
+      "get": {
+        "summary": "List breakout rooms",
+        "tags": ["Breakout"],
+        "parameters": [{ "name": "roomName", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "List of breakout rooms" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Your API key. Or use Authorization: Bearer <key>"
+      }
+    }
+  }
+}
