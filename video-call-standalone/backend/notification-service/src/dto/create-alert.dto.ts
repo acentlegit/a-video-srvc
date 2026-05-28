@@ -1,12 +1,13 @@
-import { IsIn, IsOptional, IsString } from "class-validator";
+import { AlertType } from "@fms/types";
+import { IsEnum, IsIn, IsOptional, IsString } from "class-validator";
 
 export class CreateAlertDto {
   @IsOptional()
   @IsString()
   id?: string;
 
-  @IsString()
-  type!: string;
+  @IsEnum(AlertType)
+  type!: AlertType;
 
   @IsIn(["LOW", "MEDIUM", "HIGH", "CRITICAL"])
   severity!: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
