@@ -1,0 +1,93 @@
+openapi: 3.1.0
+info:
+  title: Fleet Management System API
+  version: 1.0.0
+servers:
+  - url: http://localhost:4001/api
+    description: Auth service
+  - url: http://localhost:4002/api
+    description: Vehicle service
+  - url: http://localhost:4003/api
+    description: GPS service
+  - url: http://localhost:4004/api
+    description: Trip service
+  - url: http://localhost:4005/api
+    description: Notification service
+paths:
+  /auth/login:
+    post:
+      summary: Login and receive JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: JWT response
+  /vehicles:
+    get:
+      summary: List vehicles
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Vehicle list
+    post:
+      summary: Create vehicle
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Created
+  /drivers:
+    get:
+      summary: List drivers
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Driver list
+  /trips:
+    get:
+      summary: List trips
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Trip list
+    post:
+      summary: Create trip
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Created
+  /gps/live:
+    get:
+      summary: Live vehicle locations
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Locations
+  /alerts:
+    get:
+      summary: List alerts
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Alert list
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,40 @@
+{
+  "widgets": [
+    {
+      "id": "dashboard-widget",
+      "title": "Dashboard Widget",
+      "url": "https://fleet.example.com/widgets/dashboard",
+      "postMessageChannel": "fms-widget-event"
+    },
+    {
+      "id": "vehicle-widget",
+      "title": "Vehicle Widget",
+      "url": "https://fleet.example.com/widgets/vehicles",
+      "postMessageChannel": "fms-widget-event"
+    },
+    {
+      "id": "gps-widget",
+      "title": "GPS Widget",
+      "url": "https://fleet.example.com/widgets/gps",
+      "postMessageChannel": "fms-widget-event"
+    },
+    {
+      "id": "maintenance-widget",
+      "title": "Maintenance Widget",
+      "url": "https://fleet.example.com/widgets/maintenance",
+      "postMessageChannel": "fms-widget-event"
+    },
+    {
+      "id": "alerts-widget",
+      "title": "Alerts Widget",
+      "url": "https://fleet.example.com/widgets/alerts",
+      "postMessageChannel": "fms-widget-event"
+    },
+    {
+      "id": "analytics-widget",
+      "title": "Analytics Widget",
+      "url": "https://fleet.example.com/widgets/analytics",
+      "postMessageChannel": "fms-widget-event"
+    }
+  ]
+}

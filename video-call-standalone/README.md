@@ -1,193 +1,221 @@
-# Video Call Application
+# Fleet Management System (FMS) Monorepo
 
-A standalone video calling application built with React, LiveKit, and Express.
+Production-focused Fleet Management System built with:
 
-## Features
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Zustand, React Router, Axios, MapLibre GL JS, Recharts
+- **Backend:** Node.js, NestJS, PostgreSQL, Prisma ORM, JWT auth, MQTT, WebSockets, REST APIs
+- **Infrastructure:** Docker, monorepo workspaces, environment-driven configuration
+- **Realtime/Collaboration:** Beam-style event architecture, MQTT topic streams, Element iframe widget integration
 
-- ✅ Multi-participant video calls
-- ✅ Audio/video controls (mute/unmute)
-- ✅ Screen sharing
-- ✅ Meeting recordings (S3)
-- ✅ Breakout rooms
-- ✅ Copy invite links
-- ✅ Member management
-- ✅ No authentication required
+---
 
-## Quick Start
+## Monorepo structure
 
-### Prerequisites
-- Node.js 18+
-- LiveKit account (get free at livekit.io)
-- AWS S3 (optional, for recordings)
+```text
+apps/
+  dashboard-widget/
+  vehicle-widget/
+  gps-widget/
+  maintenance-widget/
+  alerts-widget/
+  analytics-widget/
+backend/
+  auth-service/
+  vehicle-service/
+  gps-service/
+  trip-service/
+  notification-service/
+  common/
+  prisma/
+  api-contracts/
+shared/
+  ui-components/
+  types/
+  utils/
+infra/
+  mosquitto.conf
+```
 
-### 1. Backend Setup
+---
+
+## Features covered
+
+### Authentication + RBAC
+- JWT login endpoint (`auth-service`)
+- Role support:
+  - `SUPER_ADMIN`
+  - `FLEET_MANAGER`
+  - `DRIVER`
+  - `MAINTENANCE_STAFF`
+- Guard-based API protection on domain services
+
+### Vehicle Management
+- Add/list/delete vehicles
+- Registration, insurance expiry, registration expiry, status
+
+### Driver Management
+- Add/list/delete drivers
+- License metadata and expiry data
+- Vehicle assignment field
+
+### GPS Tracking
+- Live locations endpoint
+- Route history endpoint
+- Geofence alert event endpoint
+- WebSocket realtime stream namespace: `/realtime`
+
+### Trip Management
+- Create trip
+- Start trip
+- End trip with distance + duration calculations
+- MQTT publish on trip lifecycle updates
+
+### Fuel Management
+- Fuel log APIs
+- KPI fuel usage tracking
+
+### Maintenance Management
+- Maintenance schedules/history APIs
+- Maintenance KPI alerts
+
+### Alerts & Notifications
+- Alerts REST APIs
+- MQTT subscribe/publish on `fleet/alerts`
+
+### Reports & Analytics
+- Dashboard KPIs endpoint
+- Recharts analytics widgets and dashboard route
+
+---
+
+## Realtime event architecture
+
+### MQTT topics
+
+- `fleet/vehicles`
+- `fleet/trips`
+- `fleet/alerts`
+- `fleet/location/{vehicleId}`
+- `fleet/drivers/status`
+
+### WebSocket streams
+
+- GPS service emits:
+  - `fleet/location`
+  - `fleet/alerts`
+
+### Beam-style concepts
+
+Implemented in `shared/utils/src/beam.ts`:
+- Page object factory
+- Event payload model with correlation IDs
+- Event-driven synchronization primitives
+
+---
+
+## Element widget integration
+
+All widgets are independently embeddable in iframe contexts and communicate through:
+
+- `window.parent.postMessage(...)`
+- channel: `fms-widget-event`
+- helper utilities in `shared/utils/src/widget-bridge.ts`
+
+Widget discovery manifest: `apps/widget-manifest.json`
+
+---
+
+## Database schema (Prisma)
+
+`backend/prisma/schema.prisma` includes:
+
+- `User`
+- `Vehicle`
+- `Driver`
+- `Trip`
+- `FuelLog`
+- `MaintenanceLog`
+- `Alert`
+- `GPSLocation`
+
+Seed script:
 
 ```bash
-cd backend
+npm run seed
+```
+
+---
+
+## API contracts and docs
+
+- Service Swagger docs:
+  - Auth: `http://localhost:4001/api/docs`
+  - Vehicle: `http://localhost:4002/api/docs`
+  - GPS: `http://localhost:4003/api/docs`
+  - Trip: `http://localhost:4004/api/docs`
+  - Notification: `http://localhost:4005/api/docs`
+- Contract summary file: `backend/api-contracts/openapi.yaml`
+
+---
+
+## Local development
+
+1. Install dependencies:
+
+```bash
 npm install
+```
+
+2. Copy environment template:
+
+```bash
 cp .env.example .env
-# Edit .env with your LiveKit credentials
+```
+
+3. Run all workspace dev servers:
+
+```bash
 npm run dev
 ```
 
-### 2. Frontend Setup
+4. Or run selected services/widgets:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+npm run dev -w @fms/auth-service
+npm run dev -w @fms/vehicle-service
+npm run dev -w @fms/gps-service
+npm run dev -w @fms/trip-service
+npm run dev -w @fms/notification-service
+npm run dev -w @fms/dashboard-widget
 ```
 
-### 3. Open Browser
+5. Publish sample MQTT messages:
 
-Visit the URL shown by Vite (default port 3000) and start a video call.
-
-## Configuration
-
-### Backend (.env)
-
-```env
-PORT=4000
-LIVEKIT_URL=wss://your-livekit-url.livekit.cloud
-LIVEKIT_API_KEY=your-api-key
-LIVEKIT_API_SECRET=your-api-secret
-
-# Optional: For recording
-RECORDING_S3_BUCKET=your-bucket
-RECORDING_S3_REGION=us-east-1
-RECORDING_S3_ACCESS_KEY=your-key
-RECORDING_S3_SECRET_KEY=your-secret
-```
-
-### Frontend (.env)
-
-```env
-# Point to your backend API (local or deployed)
-VITE_API_URL=http://YOUR_API_URL/api
-```
-
-
-## Project Structure
-
-```
-video-call-standalone/
-├── backend/
-│   ├── src/
-│   │   ├── middleware/
-│   │   ├── routes/
-│   │   │   ├── livekit.ts
-│   │   │   └── v1.ts
-│   │   └── server.ts
-│   ├── openapi.json
-│   ├── .env.example
-│   ├── package.json
-│   └── tsconfig.json
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   └── MeetingRoomLiveKit.tsx  # Video call component
-│   │   ├── utils/
-│   │   │   └── api.ts         # API client
-│   │   ├── App.tsx            # Main app
-│   │   ├── main.tsx           # Entry point
-│   │   └── index.css          # Styles
-│   ├── .env
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── index.html
-└── README.md
-```
-
-## How to Use
-
-1. **Start Backend**: `cd backend && npm run dev`
-2. **Start Frontend**: `cd frontend && npm run dev`
-3. **Open Browser**: Go to the URL shown by Vite
-4. **Enter Room Name**: Type any room name (e.g., "my-meeting")
-5. **Enter Your Name**: Type your display name
-6. **Click Join**: You'll enter the video call
-7. **Share Link**: Click "Invite" to get the room link
-8. **Share with Others**: Send the link to others to join
-
-## Features Guide
-
-### Video Controls
-- **Microphone**: Toggle audio on/off
-- **Camera**: Toggle video on/off
-- **Screen Share**: Share your screen
-- **Leave**: Exit the meeting
-
-### Invite People
-- Click "+ Invite" button
-- Copy the meeting link
-- Share with participants
-
-### Recording (Optional)
-- Configure S3 credentials in backend `.env`
-- Click "Start recording" in meeting
-- Recordings saved to S3 bucket
-
-### Breakout Rooms
-- Click "Create breakout rooms"
-- Select number of rooms
-- Move participants between rooms
-
-## Build for Production
-
-### Backend
 ```bash
-cd backend
-npm run build
-npm start
+npm run mqtt:sample
 ```
 
-### Frontend
+---
+
+## Docker deployment
+
+Start platform stack:
+
 ```bash
-cd frontend
-npm run build
-# Deploy dist/ folder to your hosting
+docker compose up --build
 ```
 
-## Deployment
+This launches:
+- PostgreSQL
+- Mosquitto MQTT broker (TCP + WebSocket listener)
+- Auth/Vehicle/GPS/Trip/Notification services
+- Dashboard widget container
 
-See **[DEPLOYMENT.md](DEPLOYMENT.md)** for step-by-step EC2 + S3 deployment using PuTTY and WinSCP.
+---
 
-## Troubleshooting
+## Production notes
 
-### Camera/Microphone Not Working
-- Use HTTPS in production (required by browsers)
-
-### Can't Connect to Backend
-- Check backend is running on port 4000
-- Verify CORS is enabled
-- Check firewall settings
-
-### LiveKit Connection Failed
-- Verify LiveKit credentials in `.env`
-- Check LiveKit URL format (wss://...)
-- Ensure API key and secret are correct
-
-## Tech Stack
-
-### Frontend
-- React 18
-- TypeScript
-- Vite
-- LiveKit Components React
-- Tailwind CSS
-
-### Backend
-- Node.js
-- Express
-- TypeScript
-- LiveKit Server SDK
-
-## License
-
-MIT
-
-## Support
-
-For issues with:
-- **LiveKit**: Check livekit.io/docs
-- **This App**: Check the code or create an issue
+- Replace demo credential strategy in `auth-service` with database-backed users + password hashing.
+- Add migration pipelines (`prisma migrate deploy`) in CI.
+- Introduce API gateway / service mesh for cross-service auth and observability.
+- Add integration tests for MQTT/WebSocket event flows and widget embedding contracts.

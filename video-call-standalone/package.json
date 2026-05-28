@@ -1,0 +1,31 @@
+{
+  "name": "fleet-management-system",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Enterprise Fleet Management System monorepo",
+  "workspaces": [
+    "apps/*",
+    "backend/*",
+    "shared/*"
+  ],
+  "scripts": {
+    "build": "npm run build -ws --if-present",
+    "dev": "npm run dev -ws --if-present",
+    "lint": "npm run lint -ws --if-present",
+    "test": "npm run test -ws --if-present",
+    "seed": "prisma db seed --schema backend/prisma/schema.prisma",
+    "mqtt:sample": "tsx backend/sample-mqtt-publisher.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.3",
+    "mqtt": "^5.14.1"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.3",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "prisma": {
+    "seed": "tsx backend/prisma/seed.ts"
+  }
+}

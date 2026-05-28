@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  FLEET_MANAGER
+  DRIVER
+  MAINTENANCE_STAFF
+}
+
+enum VehicleStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  IN_TRIP
+}
+
+enum TripStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum AlertType {
+  INSURANCE_EXPIRY
+  MAINTENANCE_DUE
+  SPEED_VIOLATION
+  GEOFENCE_VIOLATION
+  LICENSE_EXPIRY
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Vehicle {
+  id                 String           @id @default(uuid())
+  registrationNumber String           @unique
+  vehicleType        String
+  insuranceExpiry    DateTime
+  registrationExpiry DateTime
+  status             VehicleStatus
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  gpsLocations       GPSLocation[]
+  trips              Trip[]
+  fuelLogs           FuelLog[]
+  maintenanceLogs    MaintenanceLog[]
+  alerts             Alert[]
+}
+
+model Driver {
+  id              String   @id @default(uuid())
+  firstName       String
+  lastName        String
+  phone           String
+  licenseNumber   String   @unique
+  licenseExpiry   DateTime
+  assignedVehicle Vehicle? @relation(fields: [assignedVehicleId], references: [id])
+  assignedVehicleId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  trips           Trip[]
+  fuelLogs        FuelLog[]
+  alerts          Alert[]
+}
+
+model Trip {
+  id          String     @id @default(uuid())
+  vehicle     Vehicle    @relation(fields: [vehicleId], references: [id])
+  vehicleId   String
+  driver      Driver     @relation(fields: [driverId], references: [id])
+  driverId    String
+  status      TripStatus @default(SCHEDULED)
+  startTime   DateTime?
+  endTime     DateTime?
+  distanceKm  Float?
+  durationMin Int?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model FuelLog {
+  id         String   @id @default(uuid())
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id])
+  vehicleId  String
+  driver     Driver?  @relation(fields: [driverId], references: [id])
+  driverId   String?
+  litres     Float
+  odometerKm Float
+  amount     Float
+  timestamp  DateTime
+  createdAt  DateTime @default(now())
+}
+
+model MaintenanceLog {
+  id              String   @id @default(uuid())
+  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id])
+  vehicleId       String
+  maintenanceType String
+  serviceDate     DateTime
+  nextServiceDate DateTime
+  cost            Float
+  notes           String?
+  createdAt       DateTime @default(now())
+}
+
+model Alert {
+  id         String    @id @default(uuid())
+  type       AlertType
+  severity   String
+  message    String
+  vehicle    Vehicle?  @relation(fields: [vehicleId], references: [id])
+  vehicleId  String?
+  driver     Driver?   @relation(fields: [driverId], references: [id])
+  driverId   String?
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+}
+
+model GPSLocation {
+  id        String   @id @default(uuid())
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  vehicleId String
+  latitude  Float
+  longitude Float
+  speedKph  Float
+  heading   Float
+  timestamp DateTime @default(now())
+
+  @@index([vehicleId, timestamp])
+}
