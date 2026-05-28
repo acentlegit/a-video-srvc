@@ -1,0 +1,98 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fleetdb
+      POSTGRES_USER: fleet
+      POSTGRES_PASSWORD: fleet
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./infra/mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        SERVICE_PATH: backend/auth-service
+    env_file:
+      - .env.example
+    ports:
+      - "4001:4001"
+    depends_on:
+      - postgres
+
+  vehicle-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        SERVICE_PATH: backend/vehicle-service
+    env_file:
+      - .env.example
+    ports:
+      - "4002:4002"
+    depends_on:
+      - postgres
+
+  gps-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        SERVICE_PATH: backend/gps-service
+    env_file:
+      - .env.example
+    ports:
+      - "4003:4003"
+    depends_on:
+      - mqtt
+
+  trip-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        SERVICE_PATH: backend/trip-service
+    env_file:
+      - .env.example
+    ports:
+      - "4004:4004"
+    depends_on:
+      - mqtt
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        SERVICE_PATH: backend/notification-service
+    env_file:
+      - .env.example
+    ports:
+      - "4005:4005"
+    depends_on:
+      - mqtt
+
+  dashboard-widget:
+    build:
+      context: .
+      dockerfile: apps/Dockerfile
+      args:
+        WIDGET_PATH: apps/dashboard-widget
+    ports:
+      - "3100:80"
+
+volumes:
+  postgres_data:
